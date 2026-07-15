@@ -1,0 +1,1254 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#fcfcfb" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0d0d0d" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>매일 루틴</title>
+<style>
+  :root {
+    color-scheme: light;
+    --page: #f9f9f7;
+    --surface: #fcfcfb;
+    --ink-1: #0b0b0b;
+    --ink-2: #52514e;
+    --ink-3: #898781;
+    --hairline: #e1e0d9;
+    --border: rgba(11,11,11,0.10);
+    --accent: #2a78d6;
+    --accent-deep: #1c5cab;
+    --accent-wash: rgba(42,120,214,0.10);
+    --good: #006300;
+    --danger: #d03b3b;
+    --track: #eceae4;
+    --cell-empty: #f1f0ec;
+    --r1: #86b6ef; --r2: #5598e7; --r3: #2a78d6; --r4: #1c5cab; --r5: #0d366b;
+    --rt1: #0b0b0b; --rt2: #0b0b0b; --rt3: #ffffff; --rt4: #ffffff; --rt5: #ffffff;
+    --sheet-shadow: 0 -8px 32px rgba(0,0,0,0.16);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --page: #0d0d0d;
+      --surface: #1a1a19;
+      --ink-1: #ffffff;
+      --ink-2: #c3c2b7;
+      --ink-3: #898781;
+      --hairline: #2c2c2a;
+      --border: rgba(255,255,255,0.10);
+      --accent: #3987e5;
+      --accent-deep: #6da7ec;
+      --accent-wash: rgba(57,135,229,0.16);
+      --good: #0ca30c;
+      --danger: #e66767;
+      --track: #2c2c2a;
+      --cell-empty: #242423;
+      --r1: #184f95; --r2: #256abf; --r3: #3987e5; --r4: #6da7ec; --r5: #9ec5f4;
+      --rt1: #ffffff; --rt2: #ffffff; --rt3: #ffffff; --rt4: #0b0b0b; --rt5: #0b0b0b;
+      --sheet-shadow: 0 -8px 32px rgba(0,0,0,0.55);
+    }
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+    background: var(--page);
+    color: var(--ink-1);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    overscroll-behavior-y: none;
+  }
+  button { font: inherit; color: inherit; background: none; border: none; cursor: pointer; }
+  input { font: inherit; color: inherit; }
+
+  #app {
+    max-width: 480px;
+    margin: 0 auto;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+  }
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: calc(env(safe-area-inset-top, 0px) + 16px) 20px 12px;
+  }
+  header h1 { font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
+  .streak-badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: 13px; font-weight: 600; color: var(--ink-2);
+    background: var(--surface); border: 1px solid var(--border);
+    padding: 5px 12px; border-radius: 999px;
+  }
+  main { flex: 1; padding: 0 16px calc(env(safe-area-inset-bottom, 0px) + 92px); }
+  .view { display: none; }
+  .view.active { display: block; }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 16px;
+    margin-bottom: 12px;
+  }
+
+  /* ---------- 오늘 뷰 ---------- */
+  .today-date { font-size: 14px; color: var(--ink-2); margin: 4px 4px 10px; }
+  .progress-card { display: flex; align-items: center; gap: 18px; }
+  .ring-wrap { position: relative; width: 96px; height: 96px; flex: none; }
+  .ring-wrap svg { transform: rotate(-90deg); display: block; }
+  .ring-track { stroke: var(--track); }
+  .ring-fill { stroke: var(--accent); transition: stroke-dashoffset 0.45s ease; }
+  .ring-label {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    font-size: 22px; font-weight: 700; letter-spacing: -0.02em;
+  }
+  .progress-meta .headline { font-size: 16px; font-weight: 700; margin-bottom: 2px; }
+  .progress-meta .sub { font-size: 13px; color: var(--ink-2); }
+  .progress-meta .streak-line { font-size: 13px; color: var(--ink-2); margin-top: 8px; }
+  .progress-meta .streak-line strong { color: var(--ink-1); }
+
+  .section-label {
+    font-size: 12px; font-weight: 600; color: var(--ink-3);
+    text-transform: uppercase; letter-spacing: 0.06em;
+    margin: 18px 6px 8px;
+  }
+  .check-item {
+    display: flex; align-items: center; gap: 4px;
+    width: 100%;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 14px; padding: 7px 8px 7px 14px; margin-bottom: 8px;
+  }
+  .check-item .hit {
+    flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px;
+    text-align: left; padding: 6px 0; transition: opacity 0.15s ease;
+  }
+  .check-item .hit:active { opacity: 0.6; }
+  .icon-btn {
+    flex: none; width: 34px; height: 40px; border-radius: 9px;
+    display: flex; align-items: center; justify-content: center; font-size: 16px;
+  }
+  .icon-btn:active { background: var(--page); }
+  .bell.off { filter: grayscale(1); opacity: 0.35; }
+  .more-btn { font-size: 18px; font-weight: 700; color: var(--ink-3); }
+  .cbx-btn { flex: none; padding: 7px 4px 7px 2px; }
+  .todo-badge {
+    font-size: 10px; font-weight: 700; color: var(--danger);
+    background: rgba(208,59,59,0.12); padding: 1.5px 7px; border-radius: 999px; flex: none;
+  }
+  .switch {
+    position: relative; width: 46px; height: 27px; border-radius: 999px;
+    background: var(--track); transition: background 0.2s ease; flex: none;
+  }
+  .switch.on { background: var(--accent); }
+  .switch::after {
+    content: ""; position: absolute; top: 3px; left: 3px; width: 21px; height: 21px;
+    border-radius: 50%; background: #fff; transition: left 0.2s ease;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.25);
+  }
+  .switch.on::after { left: 22px; }
+  .settings-row { display: flex; align-items: center; gap: 10px; }
+  .settings-row .lab { flex: 1; min-width: 0; }
+  .settings-row .s-name { font-size: 15px; font-weight: 600; display: block; }
+  .settings-row .s-desc { font-size: 12px; color: var(--ink-3); display: block; }
+  .morning-time { width: 96px; flex: none; text-align: center; padding: 9px 6px; }
+  .check-item.now { border: 1.5px solid var(--accent); }
+  .time-col {
+    flex: none; width: 52px; display: flex; flex-direction: column;
+    align-items: center; line-height: 1.25;
+  }
+  .time-col .t1 { font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .time-col .t2 { font-size: 10.5px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+  .time-col .t0 { font-size: 13px; color: var(--ink-3); }
+  .check-item.now .t1 { color: var(--accent); }
+  .check-item .emoji { font-size: 21px; flex: none; }
+  .check-item .body { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .check-item .name-row { display: flex; align-items: center; gap: 6px; }
+  .check-item .name { font-size: 15px; font-weight: 600; }
+  .check-item .sub { font-size: 11.5px; color: var(--ink-3); margin-top: 1px; }
+  .check-item .sub.ok { color: var(--good); font-weight: 600; }
+  .now-chip {
+    font-size: 10px; font-weight: 700; color: #fff; background: var(--accent);
+    padding: 1.5px 7px; border-radius: 999px; flex: none;
+  }
+  .check-item.done .name { color: var(--ink-3); text-decoration: line-through; text-decoration-color: var(--ink-3); }
+  .checkbox {
+    width: 26px; height: 26px; flex: none; border-radius: 8px;
+    border: 2px solid var(--hairline);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .check-item.done .checkbox { background: var(--accent); border-color: var(--accent); }
+  .checkbox svg { opacity: 0; }
+  .check-item.done .checkbox svg { opacity: 1; }
+  .empty-note { text-align: center; color: var(--ink-3); font-size: 14px; padding: 28px 12px; }
+  .back-today {
+    display: block; width: 100%; text-align: center;
+    font-size: 14px; font-weight: 600; color: var(--accent);
+    padding: 12px; margin-top: 4px;
+  }
+
+  /* ---------- 달력 뷰 ---------- */
+  .cal-head { display: flex; align-items: center; justify-content: space-between; margin: 4px 2px 12px; }
+  .cal-title { font-size: 17px; font-weight: 700; }
+  .cal-nav { display: flex; gap: 6px; }
+  .cal-nav button {
+    width: 36px; height: 36px; border-radius: 10px;
+    background: var(--surface); border: 1px solid var(--border);
+    font-size: 16px; color: var(--ink-2);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+  .cal-dow { text-align: center; font-size: 11px; font-weight: 600; color: var(--ink-3); padding: 4px 0 6px; }
+  .cal-dow.sun { color: var(--danger); }
+  .cal-cell {
+    aspect-ratio: 1; border-radius: 10px;
+    background: var(--cell-empty);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 600; color: var(--ink-2);
+    position: relative; border: 1px solid transparent;
+    padding: 0;
+  }
+  .cal-cell.blank { background: transparent; }
+  .cal-cell.future { background: transparent; border: 1px dashed var(--hairline); color: var(--ink-3); font-weight: 500; }
+  .cal-cell.prestart { background: transparent; border: 1px solid var(--hairline); color: var(--ink-3); font-weight: 500; opacity: 0.55; }
+  .cal-cell.today { border: 2px solid var(--accent); }
+  .cal-cell .pct { font-size: 9px; font-weight: 500; line-height: 1.2; opacity: 0.85; }
+  .cal-cell.perfect::after { content: "✓"; position: absolute; top: 3px; right: 5px; font-size: 9px; font-weight: 700; }
+  .cal-legend {
+    display: flex; align-items: center; justify-content: center; gap: 5px;
+    margin: 14px 0 4px; font-size: 11px; color: var(--ink-3);
+  }
+  .cal-legend .sw { width: 16px; height: 16px; border-radius: 4px; }
+  .stat-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-top: 12px; }
+  .stat-tile {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+    padding: 12px 8px; text-align: center;
+  }
+  .stat-tile .v { font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
+  .stat-tile .k { font-size: 11px; color: var(--ink-3); margin-top: 2px; }
+
+  /* ---------- 루틴 관리 뷰 ---------- */
+  .routine-row { display: flex; align-items: center; gap: 12px; }
+  .routine-row .emoji { font-size: 22px; }
+  .routine-row .info { flex: 1; min-width: 0; }
+  .routine-row .name { font-size: 15px; font-weight: 600; }
+  .routine-row .days { font-size: 12px; color: var(--ink-3); margin-top: 1px; }
+  .routine-row .edit-btn {
+    font-size: 13px; font-weight: 600; color: var(--accent);
+    padding: 8px 10px; border-radius: 8px; background: var(--accent-wash);
+  }
+  .add-btn {
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+    width: 100%; padding: 14px; border-radius: 14px;
+    border: 1.5px dashed var(--hairline); color: var(--ink-2);
+    font-size: 14px; font-weight: 600; margin-bottom: 12px;
+  }
+  .backup-desc { font-size: 12.5px; color: var(--ink-2); margin-bottom: 12px; }
+  .backup-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .backup-row button {
+    padding: 12px; border-radius: 12px; font-size: 14px; font-weight: 600;
+    background: var(--page); border: 1px solid var(--border); color: var(--ink-1);
+  }
+  #import-file { display: none; }
+
+  /* ---------- 바텀 시트 ---------- */
+  .sheet-backdrop {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.4);
+    opacity: 0; pointer-events: none; transition: opacity 0.2s ease; z-index: 40;
+  }
+  .sheet-backdrop.open { opacity: 1; pointer-events: auto; }
+  .sheet {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 50;
+    max-width: 480px; margin: 0 auto;
+    background: var(--surface); border-radius: 20px 20px 0 0;
+    box-shadow: var(--sheet-shadow);
+    padding: 12px 20px calc(env(safe-area-inset-bottom, 0px) + 20px);
+    transform: translateY(105%); transition: transform 0.25s ease;
+    max-height: 85dvh; overflow-y: auto;
+  }
+  .sheet.open { transform: translateY(0); }
+  .sheet-handle { width: 40px; height: 4px; border-radius: 2px; background: var(--hairline); margin: 0 auto 14px; }
+  .sheet h2 { font-size: 17px; font-weight: 700; margin-bottom: 4px; }
+  .sheet .sheet-sub { font-size: 13px; color: var(--ink-2); margin-bottom: 14px; }
+  .field-label { font-size: 12px; font-weight: 600; color: var(--ink-3); margin: 14px 2px 6px; }
+  .text-input {
+    width: 100%; padding: 12px 14px; border-radius: 12px;
+    border: 1px solid var(--hairline); background: var(--page);
+    font-size: 15px; outline: none;
+  }
+  .text-input:focus { border-color: var(--accent); }
+  .time-row { display: flex; align-items: center; gap: 8px; }
+  .time-row .text-input { flex: 1; min-width: 0; text-align: center; }
+  .time-sep { color: var(--ink-3); flex: none; }
+  .time-clear {
+    flex: none; font-size: 12.5px; font-weight: 600; color: var(--ink-3);
+    padding: 10px 10px; border-radius: 10px; background: var(--page); border: 1px solid var(--border);
+  }
+  .time-hint { font-size: 11.5px; color: var(--ink-3); margin-top: 6px; }
+  .emoji-row { display: flex; flex-wrap: wrap; gap: 6px; }
+  .emoji-opt {
+    width: 42px; height: 42px; border-radius: 10px; font-size: 20px;
+    background: var(--page); border: 1.5px solid transparent;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .emoji-opt.sel { border-color: var(--accent); background: var(--accent-wash); }
+  .day-chips { display: flex; gap: 5px; }
+  .day-chip {
+    flex: 1; padding: 9px 0; border-radius: 10px; text-align: center;
+    font-size: 13px; font-weight: 600;
+    background: var(--page); border: 1.5px solid var(--hairline); color: var(--ink-3);
+  }
+  .day-chip.sel { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .sheet-actions { display: flex; gap: 8px; margin-top: 20px; }
+  .btn {
+    flex: 1; padding: 14px; border-radius: 12px; font-size: 15px; font-weight: 700; text-align: center;
+  }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-ghost { background: var(--page); border: 1px solid var(--border); color: var(--ink-1); }
+  .btn-danger-text {
+    display: block; width: 100%; text-align: center; margin-top: 14px;
+    font-size: 14px; font-weight: 600; color: var(--danger); padding: 8px;
+  }
+
+  /* ---------- 하단 탭 ---------- */
+  nav {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
+    max-width: 480px; margin: 0 auto;
+    background: var(--surface); border-top: 1px solid var(--hairline);
+    display: flex;
+    padding: 6px 8px calc(env(safe-area-inset-bottom, 0px) + 8px);
+  }
+  nav button {
+    flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px;
+    padding: 7px 0; font-size: 11px; font-weight: 600; color: var(--ink-3);
+    border-radius: 12px;
+  }
+  nav button .ic { font-size: 20px; line-height: 1.1; filter: grayscale(1); opacity: 0.55; }
+  nav button.active { color: var(--accent); }
+  nav button.active .ic { filter: none; opacity: 1; }
+
+  .warn-banner {
+    background: var(--accent-wash); color: var(--ink-2);
+    font-size: 12.5px; border-radius: 12px; padding: 10px 14px; margin-bottom: 12px;
+  }
+  .toast {
+    position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 100px);
+    transform: translateX(-50%) translateY(10px);
+    background: var(--ink-1); color: var(--page);
+    font-size: 13px; font-weight: 600; padding: 10px 18px; border-radius: 999px;
+    opacity: 0; transition: all 0.25s ease; pointer-events: none; z-index: 60;
+    white-space: nowrap;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1 id="header-title">매일 루틴</h1>
+    <span class="streak-badge">🔥<span><span id="streak-num">0</span>일 연속</span></span>
+  </header>
+
+  <main>
+    <div id="storage-warn" class="warn-banner" style="display:none">
+      ⚠️ 이 브라우저에서는 데이터가 저장되지 않아 화면을 닫으면 기록이 사라집니다. Safari나 Chrome에서 열어주세요.
+    </div>
+
+    <!-- 오늘 -->
+    <section id="view-today" class="view active">
+      <div class="today-date" id="today-date"></div>
+      <div class="card progress-card">
+        <div class="ring-wrap">
+          <svg width="96" height="96" viewBox="0 0 96 96">
+            <circle class="ring-track" cx="48" cy="48" r="41" fill="none" stroke-width="9"></circle>
+            <circle class="ring-fill" id="ring-fill" cx="48" cy="48" r="41" fill="none" stroke-width="9"
+                    stroke-linecap="round" stroke-dasharray="257.6" stroke-dashoffset="257.6"></circle>
+          </svg>
+          <div class="ring-label" id="ring-pct">0%</div>
+        </div>
+        <div class="progress-meta">
+          <div class="headline" id="motivation">오늘의 루틴을 시작해보세요!</div>
+          <div class="sub" id="progress-count">0 / 0 완료</div>
+          <div class="streak-line" id="streak-line"></div>
+        </div>
+      </div>
+      <div class="section-label">루틴 체크리스트</div>
+      <div id="checklist"></div>
+      <div class="section-label">할 일 · 일정 <span style="text-transform:none;letter-spacing:0;font-weight:500">(달성률 미포함)</span></div>
+      <div id="todolist"></div>
+      <button class="add-btn" id="add-todo">＋ 할 일 · 일정 추가</button>
+      <button class="back-today" id="back-today" style="display:none">오늘 날짜로 돌아가기 →</button>
+    </section>
+
+    <!-- 달력 -->
+    <section id="view-calendar" class="view">
+      <div class="cal-head">
+        <div class="cal-title" id="cal-title"></div>
+        <div class="cal-nav">
+          <button id="cal-prev" aria-label="이전 달">‹</button>
+          <button id="cal-next" aria-label="다음 달">›</button>
+        </div>
+      </div>
+      <div class="card" style="padding:14px 12px">
+        <div class="cal-grid" id="cal-grid"></div>
+        <div class="cal-legend" id="cal-legend"></div>
+      </div>
+      <div class="stat-row">
+        <div class="stat-tile"><div class="v" id="stat-avg">–</div><div class="k">이달 평균 달성률</div></div>
+        <div class="stat-tile"><div class="v" id="stat-perfect">–</div><div class="k">100% 달성일</div></div>
+        <div class="stat-tile"><div class="v" id="stat-best">–</div><div class="k">최장 연속 기록</div></div>
+      </div>
+      <div class="empty-note" style="padding:16px 12px 0; font-size:12.5px">날짜를 누르면 그날의 체크리스트를 볼 수 있어요.</div>
+    </section>
+
+    <!-- 루틴 관리 -->
+    <section id="view-manage" class="view">
+      <div class="section-label">내 루틴</div>
+      <div id="routine-list"></div>
+      <button class="add-btn" id="add-routine">＋ 새 루틴 추가</button>
+      <div class="section-label">알림</div>
+      <div class="card">
+        <div class="settings-row">
+          <span class="lab"><span class="s-name">아침 이월 업무 알림</span><span class="s-desc">어제 못 끝낸 할 일이 있으면 알려줘요</span></span>
+          <input type="time" class="text-input morning-time" id="morning-time">
+          <button class="switch" id="morning-switch" aria-label="아침 알림 켜기/끄기"></button>
+        </div>
+        <div class="backup-desc" style="margin:12px 0 0">⚠️ 알림은 앱이 화면에 열려 있는 동안에만 울립니다. 앱을 닫거나 휴대폰이 잠겨 있으면 울리지 않아요. 놓치면 안 되는 알람은 휴대폰 기본 알람을 함께 쓰세요. (이월된 업무는 알림과 별개로 앱을 열면 항상 맨 위에 표시됩니다)</div>
+      </div>
+      <div class="section-label">데이터 백업</div>
+      <div class="card">
+        <div class="backup-desc">기록은 이 휴대폰 브라우저 안에만 저장됩니다. 브라우저 데이터를 삭제하면 기록도 사라지니, 가끔 백업 파일을 내보내 보관해 두세요.</div>
+        <div class="backup-row">
+          <button id="export-btn">📤 내보내기</button>
+          <button id="import-btn">📥 가져오기</button>
+        </div>
+        <input type="file" id="import-file" accept=".json,application/json">
+      </div>
+    </section>
+  </main>
+
+  <nav>
+    <button data-tab="today" class="active"><span class="ic">✅</span>오늘</button>
+    <button data-tab="calendar"><span class="ic">📅</span>달력</button>
+    <button data-tab="manage"><span class="ic">⚙️</span>루틴 관리</button>
+  </nav>
+</div>
+
+<!-- 루틴 편집 시트 -->
+<div class="sheet-backdrop" id="backdrop"></div>
+<div class="sheet" id="edit-sheet">
+  <div class="sheet-handle"></div>
+  <h2 id="edit-title">새 루틴</h2>
+  <div class="field-label">이름</div>
+  <input class="text-input" id="edit-name" placeholder="예: 운동" maxlength="20">
+  <div class="field-label">시간 (선택)</div>
+  <div class="time-row">
+    <input type="time" class="text-input" id="edit-start">
+    <span class="time-sep">~</span>
+    <input type="time" class="text-input" id="edit-end">
+    <button class="time-clear" id="time-clear">지우기</button>
+  </div>
+  <div class="time-hint">시작 시간만 넣어도 되고(예: 기상 05:00), 비워두면 시간 없는 루틴이 됩니다.</div>
+  <div class="field-label">아이콘</div>
+  <div class="emoji-row" id="emoji-row"></div>
+  <div class="field-label">실천 요일</div>
+  <div class="day-chips" id="edit-days"></div>
+  <div class="sheet-actions">
+    <button class="btn btn-ghost" id="edit-cancel">취소</button>
+    <button class="btn btn-primary" id="edit-save">저장</button>
+  </div>
+  <button class="btn-danger-text" id="edit-delete" style="display:none">이 루틴 삭제</button>
+</div>
+
+<!-- 할 일 편집 시트 -->
+<div class="sheet" id="todo-sheet">
+  <div class="sheet-handle"></div>
+  <h2 id="todo-title">할 일 추가</h2>
+  <div class="field-label">내용</div>
+  <input class="text-input" id="todo-name" placeholder="예: 거래처 미팅, 부품 발주" maxlength="30">
+  <div class="field-label">시간 (선택)</div>
+  <div class="time-row">
+    <input type="time" class="text-input" id="todo-time">
+    <button class="time-clear" id="todo-time-clear">지우기</button>
+  </div>
+  <div class="time-hint">시간을 넣으면 알람(🔔)이 자동으로 켜집니다. 끝내지 못한 할 일은 다음날로 자동 이월돼요.</div>
+  <div class="sheet-actions">
+    <button class="btn btn-ghost" id="todo-cancel">취소</button>
+    <button class="btn btn-primary" id="todo-save">저장</button>
+  </div>
+  <button class="btn-danger-text" id="todo-delete" style="display:none">이 할 일 삭제</button>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ---------- 저장소 ---------- */
+  var KEY = "routineTrackerData_v1";
+  var memoryStore = null;
+  var storageOK = true;
+  try {
+    localStorage.setItem("__t", "1");
+    localStorage.removeItem("__t");
+  } catch (e) {
+    storageOK = false;
+    document.getElementById("storage-warn").style.display = "block";
+  }
+  function load() {
+    if (!storageOK) return memoryStore;
+    try { return JSON.parse(localStorage.getItem(KEY)); } catch (e) { return null; }
+  }
+  function persist() {
+    if (!storageOK) { memoryStore = state; return; }
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+  }
+
+  /* ---------- 상태 ---------- */
+  var DOW = ["일", "월", "화", "수", "목", "금", "토"];
+  var EMOJIS = ["💪", "📚", "📰", "🤖", "✍️", "🧘", "🚶", "💧", "🌅", "💤", "🎯", "🛠️"];
+  var defaults = {
+    routines: [
+      { id: "r1", name: "기상", icon: "🌅", days: [0, 1, 2, 3, 4, 5, 6], start: "05:00", end: "" },
+      { id: "r2", name: "운동", icon: "💪", days: [0, 1, 2, 3, 4, 5, 6], start: "05:00", end: "05:50" },
+      { id: "r3", name: "출근", icon: "🚶", days: [1, 2, 3, 4, 5], start: "07:00", end: "" },
+      { id: "r4", name: "독서", icon: "📚", days: [0, 1, 2, 3, 4, 5, 6], start: "07:00", end: "08:00" },
+      { id: "r5", name: "신문 보기", icon: "📰", days: [0, 1, 2, 3, 4, 5, 6], start: "", end: "" },
+      { id: "r6", name: "AI 공부", icon: "🤖", days: [0, 1, 2, 3, 4, 5, 6], start: "", end: "" }
+    ],
+    checks: {},   // { "2026-07-14": { "r1": "05:03" } }  값 = 완료 시각
+    todos: {},    // { "2026-07-14": [ {id, name, time, done, doneTime, alarm, from} ] }
+    settings: { morningAlarm: true, morningTime: "07:00" },
+    startDate: null
+  };
+  var state = load() || defaults;
+  if (!state.routines) state.routines = defaults.routines;
+  if (!state.checks) state.checks = {};
+  if (!state.startDate) state.startDate = fmt(new Date());
+  migrate(state);
+  rollover();
+  persist();
+
+  // 구버전 데이터(체크가 배열) → 완료 시각 기록형(객체)으로 변환
+  function migrate(s) {
+    Object.keys(s.checks).forEach(function (d) {
+      if (Array.isArray(s.checks[d])) {
+        var o = {};
+        s.checks[d].forEach(function (id) { o[id] = ""; });
+        s.checks[d] = o;
+      }
+    });
+    s.routines.forEach(function (r) {
+      if (typeof r.start !== "string") r.start = "";
+      if (typeof r.end !== "string") r.end = "";
+      if (typeof r.alarm !== "boolean") r.alarm = false;
+    });
+    if (!s.todos || typeof s.todos !== "object" || Array.isArray(s.todos)) s.todos = {};
+    if (!s.settings || typeof s.settings !== "object") s.settings = { morningAlarm: true, morningTime: "07:00" };
+    if (typeof s.settings.morningAlarm !== "boolean") s.settings.morningAlarm = true;
+    if (typeof s.settings.morningTime !== "string" || !s.settings.morningTime) s.settings.morningTime = "07:00";
+  }
+
+  // 끝내지 못한 지난 할 일을 오늘로 이월
+  function rollover() {
+    var t = todayStr(), moved = false;
+    Object.keys(state.todos).forEach(function (d) {
+      if (d >= t) return;
+      var keep = [], carry = [];
+      state.todos[d].forEach(function (td) { (td.done ? keep : carry).push(td); });
+      if (carry.length) {
+        var arr = state.todos[t] || (state.todos[t] = []);
+        carry.forEach(function (td) {
+          if (!td.from) td.from = d;   // 최초 등록일 유지
+          arr.push(td);
+        });
+        moved = true;
+      }
+      if (keep.length) state.todos[d] = keep; else delete state.todos[d];
+    });
+    if (moved) persist();
+  }
+
+  var selectedDate = fmt(new Date());       // 오늘 뷰에 표시되는 날짜
+  var calCursor = new Date();               // 달력에 표시되는 달
+  calCursor.setDate(1);
+  var editingId = null;                     // 편집 중인 루틴 id
+  var editEmoji = EMOJIS[0];
+  var editDays = [];
+
+  /* ---------- 날짜 유틸 ---------- */
+  function fmt(d) {
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  }
+  function parse(s) {
+    var p = s.split("-");
+    return new Date(+p[0], +p[1] - 1, +p[2]);
+  }
+  function todayStr() { return fmt(new Date()); }
+  function addDays(s, n) {
+    var d = parse(s); d.setDate(d.getDate() + n); return fmt(d);
+  }
+
+  /* ---------- 계산 ---------- */
+  function routinesFor(dateStr) {
+    var dow = parse(dateStr).getDay();
+    return state.routines.filter(function (r) { return r.days.indexOf(dow) !== -1; });
+  }
+  function checksFor(dateStr) { return state.checks[dateStr] || {}; }
+  function checkedCount(dateStr) { return Object.keys(checksFor(dateStr)).length; }
+  function rateFor(dateStr) {
+    var rs = routinesFor(dateStr);
+    if (rs.length === 0) return null; // 예정 루틴 없음
+    var c = checksFor(dateStr);
+    var done = rs.filter(function (r) { return c.hasOwnProperty(r.id); }).length;
+    return done / rs.length;
+  }
+  function nowHM() {
+    var d = new Date();
+    return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+  }
+  function minsBetween(s, e) {
+    var a = s.split(":"), b = e.split(":");
+    return (+b[0] * 60 + +b[1]) - (+a[0] * 60 + +a[1]);
+  }
+  function sortedRoutines(rs) {
+    return rs.slice().sort(function (a, b) {
+      if (a.start && b.start) {
+        if (a.start !== b.start) return a.start < b.start ? -1 : 1;
+        if (a.end !== b.end) return (a.end || "") < (b.end || "") ? -1 : 1;
+        return 0;
+      }
+      if (a.start) return -1;
+      if (b.start) return 1;
+      return 0; // 시간 없는 루틴은 등록 순서 유지, 맨 뒤로
+    });
+  }
+  function currentStreak() {
+    var n = 0, d = todayStr();
+    // 오늘이 아직 100%가 아니어도 연속을 끊지 않고 어제부터 센다
+    if (rateFor(d) === 1) { n = 1; }
+    d = addDays(d, -1);
+    while (d >= state.startDate) {
+      var r = rateFor(d);
+      if (r === null) { d = addDays(d, -1); continue; } // 예정 없는 날은 건너뜀
+      if (r === 1) { n++; d = addDays(d, -1); }
+      else break;
+    }
+    return n;
+  }
+  function bestStreak() {
+    var best = 0, run = 0, d = state.startDate, t = todayStr();
+    while (d <= t) {
+      var r = rateFor(d);
+      if (r === null) { d = addDays(d, 1); continue; }
+      if (r === 1) { run++; if (run > best) best = run; }
+      else run = 0;
+      d = addDays(d, 1);
+    }
+    return best;
+  }
+
+  /* ---------- 오늘 뷰 ---------- */
+  var MOTIV = [
+    [0,    "오늘의 루틴을 시작해보세요!"],
+    [0.01, "좋은 출발이에요. 계속 가볼까요?"],
+    [0.5,  "절반을 넘었어요. 조금만 더!"],
+    [0.75, "거의 다 왔어요!"],
+    [1,    "완벽한 하루! 🎉"]
+  ];
+  function motivFor(rate) {
+    var msg = MOTIV[0][1];
+    for (var i = 0; i < MOTIV.length; i++) if (rate >= MOTIV[i][0]) msg = MOTIV[i][1];
+    return msg;
+  }
+  function renderToday() {
+    var isToday = selectedDate === todayStr();
+    var d = parse(selectedDate);
+    document.getElementById("today-date").textContent =
+      d.getFullYear() + "년 " + (d.getMonth() + 1) + "월 " + d.getDate() + "일 " + DOW[d.getDay()] + "요일" + (isToday ? "" : " (지난 기록)");
+    document.getElementById("back-today").style.display = isToday ? "none" : "block";
+
+    var rs = routinesFor(selectedDate);
+    var checked = checksFor(selectedDate);
+    var done = rs.filter(function (r) { return checked.hasOwnProperty(r.id); }).length;
+    var rate = rs.length ? done / rs.length : 0;
+
+    var C = 2 * Math.PI * 41;
+    document.getElementById("ring-fill").setAttribute("stroke-dashoffset", C * (1 - rate));
+    document.getElementById("ring-pct").textContent = Math.round(rate * 100) + "%";
+    document.getElementById("progress-count").textContent = done + " / " + rs.length + " 완료";
+    document.getElementById("motivation").textContent = rs.length ? motivFor(rate) : "오늘은 예정된 루틴이 없어요";
+    var cs = currentStreak();
+    document.getElementById("streak-line").innerHTML = cs > 0
+      ? "🔥 <strong>" + cs + "일 연속</strong> 100% 달성 중"
+      : "오늘 100%를 달성하면 연속 기록이 시작돼요";
+    document.getElementById("streak-num").textContent = cs;
+
+    var list = document.getElementById("checklist");
+    list.innerHTML = "";
+    if (rs.length === 0) {
+      list.innerHTML = '<div class="empty-note">이 날짜에 예정된 루틴이 없습니다.<br>루틴 관리에서 요일을 설정해 보세요.</div>';
+      return;
+    }
+    var nm = nowHM();
+    sortedRoutines(rs).forEach(function (r) {
+      var isDone = checked.hasOwnProperty(r.id);
+      var doneTime = isDone ? checked[r.id] : null;
+      var isNow = !isDone && isToday && r.start && r.end && r.start <= nm && nm < r.end;
+      var row = document.createElement("div");
+      row.className = "check-item" + (isDone ? " done" : "") + (isNow ? " now" : "");
+      var timeHtml = r.start
+        ? '<span class="t1">' + r.start + '</span>' + (r.end ? '<span class="t2">~' + r.end + '</span>' : '')
+        : '<span class="t0">·</span>';
+      var sub = "";
+      if (isDone) sub = doneTime ? "완료 " + doneTime : "완료";
+      else if (r.start && r.end) sub = minsBetween(r.start, r.end) + "분";
+      var main = document.createElement("button");
+      main.className = "hit";
+      main.innerHTML = '<span class="time-col">' + timeHtml + '</span>' +
+        '<span class="emoji">' + r.icon + '</span>' +
+        '<span class="body"><span class="name-row"><span class="name"></span>' +
+        (isNow ? '<span class="now-chip">지금</span>' : '') + '</span>' +
+        (sub ? '<span class="sub' + (isDone ? ' ok' : '') + '"></span>' : '') + '</span>';
+      main.querySelector(".name").textContent = r.name;
+      if (sub) main.querySelector(".sub").textContent = sub;
+      main.addEventListener("click", function () { toggle(selectedDate, r.id); });
+      row.appendChild(main);
+      if (r.start) row.appendChild(makeBell(r.alarm, function () {
+        r.alarm = !r.alarm;
+        if (r.alarm) ensurePermission();
+        persist(); renderToday();
+        toast(r.alarm ? r.start + " 알람 켬 (앱이 열려 있을 때 울려요)" : "알람 껐어요");
+      }));
+      row.appendChild(makeCheckbox(function () { toggle(selectedDate, r.id); }));
+      list.appendChild(row);
+    });
+    renderTodos();
+  }
+  function makeBell(on, fn) {
+    var b = document.createElement("button");
+    b.className = "icon-btn bell" + (on ? "" : " off");
+    b.textContent = "🔔";
+    b.setAttribute("aria-label", "알람 켜기/끄기");
+    b.addEventListener("click", fn);
+    return b;
+  }
+  function makeCheckbox(fn) {
+    var b = document.createElement("button");
+    b.className = "cbx-btn";
+    b.innerHTML = '<span class="checkbox"><svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M2.5 8.5L6 12L13.5 4" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>';
+    b.addEventListener("click", fn);
+    return b;
+  }
+
+  /* ---------- 할 일 · 일정 ---------- */
+  function renderTodos() {
+    var list = document.getElementById("todolist");
+    list.innerHTML = "";
+    var isToday = selectedDate === todayStr();
+    document.getElementById("add-todo").style.display = isToday ? "flex" : "none";
+    var todos = state.todos[selectedDate] || [];
+    if (todos.length === 0) {
+      list.innerHTML = '<div class="empty-note" style="padding:12px">' +
+        (isToday ? "오늘의 약속이나 업무를 추가해 보세요." : "이 날짜의 할 일 기록이 없습니다.") + "</div>";
+      return;
+    }
+    var sorted = todos.slice().sort(function (a, b) {
+      var ca = a.from ? 0 : 1, cb = b.from ? 0 : 1;
+      if (ca !== cb) return ca - cb;               // 이월된 일 맨 위
+      if (a.time && b.time) return a.time < b.time ? -1 : a.time > b.time ? 1 : 0;
+      if (a.time) return -1;
+      if (b.time) return 1;
+      return 0;
+    });
+    sorted.forEach(function (td) {
+      var row = document.createElement("div");
+      row.className = "check-item" + (td.done ? " done" : "");
+      var timeHtml = td.time ? '<span class="t1">' + td.time + '</span>' : '<span class="t0">·</span>';
+      var sub = td.done && td.doneTime ? "완료 " + td.doneTime : "";
+      var main = document.createElement("button");
+      main.className = "hit";
+      main.innerHTML = '<span class="time-col">' + timeHtml + '</span>' +
+        '<span class="body"><span class="name-row"><span class="name"></span>' +
+        (td.from ? '<span class="todo-badge"></span>' : '') + '</span>' +
+        (sub ? '<span class="sub ok"></span>' : '') + '</span>';
+      main.querySelector(".name").textContent = td.name;
+      if (td.from) {
+        var p = td.from.split("-");
+        main.querySelector(".todo-badge").textContent = (+p[1]) + "/" + (+p[2]) + " 이월";
+      }
+      if (sub) main.querySelector(".sub").textContent = sub;
+      main.addEventListener("click", function () { toggleTodo(td); });
+      row.appendChild(main);
+      var ed = document.createElement("button");
+      ed.className = "icon-btn more-btn";
+      ed.textContent = "⋯";
+      ed.setAttribute("aria-label", "편집");
+      ed.addEventListener("click", function () { openTodoEditor(td.id); });
+      row.appendChild(ed);
+      if (td.time) row.appendChild(makeBell(td.alarm, function () {
+        td.alarm = !td.alarm;
+        if (td.alarm) ensurePermission();
+        persist(); renderTodos();
+        toast(td.alarm ? td.time + " 알람 켬 (앱이 열려 있을 때 울려요)" : "알람 껐어요");
+      }));
+      row.appendChild(makeCheckbox(function () { toggleTodo(td); }));
+      list.appendChild(row);
+    });
+  }
+  function toggleTodo(td) {
+    td.done = !td.done;
+    td.doneTime = td.done ? (selectedDate === todayStr() ? nowHM() : "") : "";
+    persist();
+    renderTodos();
+  }
+  function toggle(dateStr, id) {
+    if (dateStr > todayStr()) { toast("미래 날짜는 미리 체크할 수 없어요"); return; }
+    var obj = state.checks[dateStr] || (state.checks[dateStr] = {});
+    if (obj.hasOwnProperty(id)) {
+      delete obj[id];
+    } else {
+      // 오늘 체크하면 완료 시각 기록, 지난 날짜를 뒤늦게 채우면 시각 없이 기록
+      obj[id] = dateStr === todayStr() ? nowHM() : "";
+    }
+    if (Object.keys(obj).length === 0) delete state.checks[dateStr];
+    persist();
+    renderToday();
+    renderCalendar();
+  }
+  document.getElementById("back-today").addEventListener("click", function () {
+    selectedDate = todayStr();
+    renderToday();
+  });
+
+  /* ---------- 달력 뷰 ---------- */
+  function bucketVars(rate) {
+    // [배경 변수, 글자색 변수]
+    if (rate <= 0.25) return ["--r1", "--rt1"];
+    if (rate <= 0.5)  return ["--r2", "--rt2"];
+    if (rate <= 0.75) return ["--r3", "--rt3"];
+    if (rate < 1)     return ["--r4", "--rt4"];
+    return ["--r5", "--rt5"];
+  }
+  function renderCalendar() {
+    var y = calCursor.getFullYear(), m = calCursor.getMonth();
+    document.getElementById("cal-title").textContent = y + "년 " + (m + 1) + "월";
+    var grid = document.getElementById("cal-grid");
+    grid.innerHTML = "";
+    DOW.forEach(function (d, i) {
+      var h = document.createElement("div");
+      h.className = "cal-dow" + (i === 0 ? " sun" : "");
+      h.textContent = d;
+      grid.appendChild(h);
+    });
+    var first = new Date(y, m, 1).getDay();
+    var days = new Date(y, m + 1, 0).getDate();
+    var t = todayStr();
+    for (var i = 0; i < first; i++) {
+      var blank = document.createElement("div");
+      blank.className = "cal-cell blank";
+      grid.appendChild(blank);
+    }
+    var sum = 0, cnt = 0, perfect = 0;
+    for (var day = 1; day <= days; day++) {
+      var ds = fmt(new Date(y, m, day));
+      var cell = document.createElement("button");
+      cell.className = "cal-cell";
+      cell.textContent = day;
+      if (ds === t) cell.classList.add("today");
+      if (ds > t) {
+        cell.classList.add("future");
+      } else {
+        var isPre = ds < state.startDate && checkedCount(ds) === 0; // 앱 시작 전, 기록 없음
+        if (isPre) cell.classList.add("prestart");
+        var rate = rateFor(ds);
+        if (rate !== null) {
+          if (!isPre && (ds < t || rate > 0)) { sum += rate; cnt++; }   // 시작 전·진행 중 0%는 집계 제외
+          if (rate > 0) {
+            var bv = bucketVars(rate);
+            cell.style.background = "var(" + bv[0] + ")";
+            cell.style.color = "var(" + bv[1] + ")";
+            var pct = document.createElement("span");
+            pct.className = "pct";
+            pct.textContent = Math.round(rate * 100) + "%";
+            cell.appendChild(pct);
+            if (rate === 1) { perfect++; cell.classList.add("perfect"); }
+          }
+        }
+        cell.addEventListener("click", (function (dsx) {
+          return function () {
+            selectedDate = dsx;
+            switchTab("today");
+          };
+        })(ds));
+      }
+      grid.appendChild(cell);
+    }
+    document.getElementById("stat-avg").textContent = cnt ? Math.round(sum / cnt * 100) + "%" : "–";
+    document.getElementById("stat-perfect").textContent = perfect + "일";
+    document.getElementById("stat-best").textContent = bestStreak() + "일";
+
+    var legend = document.getElementById("cal-legend");
+    legend.innerHTML = "";
+    var l0 = document.createElement("span"); l0.textContent = "0%"; legend.appendChild(l0);
+    var e = document.createElement("span"); e.className = "sw"; e.style.background = "var(--cell-empty)"; legend.appendChild(e);
+    ["--r1", "--r2", "--r3", "--r4", "--r5"].forEach(function (v) {
+      var s = document.createElement("span");
+      s.className = "sw"; s.style.background = "var(" + v + ")";
+      legend.appendChild(s);
+    });
+    var l1 = document.createElement("span"); l1.textContent = "100%"; legend.appendChild(l1);
+  }
+  document.getElementById("cal-prev").addEventListener("click", function () {
+    calCursor.setMonth(calCursor.getMonth() - 1); renderCalendar();
+  });
+  document.getElementById("cal-next").addEventListener("click", function () {
+    calCursor.setMonth(calCursor.getMonth() + 1); renderCalendar();
+  });
+
+  /* ---------- 루틴 관리 뷰 ---------- */
+  function daysLabel(days) {
+    if (days.length === 7) return "매일";
+    if (days.length === 0) return "요일 미설정";
+    var sorted = days.slice().sort();
+    if (sorted.join(",") === "1,2,3,4,5") return "평일";
+    if (sorted.join(",") === "0,6") return "주말";
+    return sorted.map(function (d) { return DOW[d]; }).join(" · ");
+  }
+  function renderManage() {
+    var list = document.getElementById("routine-list");
+    list.innerHTML = "";
+    if (state.routines.length === 0) {
+      list.innerHTML = '<div class="empty-note">아직 루틴이 없어요.<br>아래 버튼으로 첫 루틴을 추가해 보세요.</div>';
+    }
+    sortedRoutines(state.routines).forEach(function (r) {
+      var card = document.createElement("div");
+      card.className = "card routine-row";
+      card.innerHTML = '<span class="emoji">' + r.icon + '</span>' +
+        '<span class="info"><div class="name"></div><div class="days"></div></span>' +
+        '<button class="edit-btn">편집</button>';
+      card.querySelector(".name").textContent = r.name;
+      var timeLabel = r.start ? r.start + (r.end ? "~" + r.end : "") + " · " : "";
+      card.querySelector(".days").textContent = timeLabel + daysLabel(r.days);
+      card.querySelector(".edit-btn").addEventListener("click", function () { openEditor(r.id); });
+      list.appendChild(card);
+    });
+  }
+
+  /* ---------- 편집 시트 ---------- */
+  var sheet = document.getElementById("edit-sheet");
+  var backdrop = document.getElementById("backdrop");
+  var deleteArmed = false;
+
+  function openEditor(id) {
+    editingId = id;
+    deleteArmed = false;
+    var r = id ? state.routines.filter(function (x) { return x.id === id; })[0] : null;
+    document.getElementById("edit-title").textContent = r ? "루틴 편집" : "새 루틴";
+    document.getElementById("edit-name").value = r ? r.name : "";
+    document.getElementById("edit-start").value = r ? (r.start || "") : "";
+    document.getElementById("edit-end").value = r ? (r.end || "") : "";
+    editEmoji = r ? r.icon : EMOJIS[0];
+    editDays = r ? r.days.slice() : [0, 1, 2, 3, 4, 5, 6];
+    var del = document.getElementById("edit-delete");
+    del.style.display = r ? "block" : "none";
+    del.textContent = "이 루틴 삭제";
+    renderEmojiRow();
+    renderDayChips();
+    backdrop.classList.add("open");
+    sheet.classList.add("open");
+  }
+  function closeEditor() {
+    backdrop.classList.remove("open");
+    sheet.classList.remove("open");
+    document.getElementById("todo-sheet").classList.remove("open");
+  }
+
+  /* ---------- 할 일 편집 시트 ---------- */
+  var editingTodoId = null;
+  var todoDeleteArmed = false;
+  function openTodoEditor(id) {
+    editingTodoId = id;
+    todoDeleteArmed = false;
+    var td = id ? (state.todos[selectedDate] || []).filter(function (x) { return x.id === id; })[0] : null;
+    document.getElementById("todo-title").textContent = td ? "할 일 편집" : "할 일 추가";
+    document.getElementById("todo-name").value = td ? td.name : "";
+    document.getElementById("todo-time").value = td ? (td.time || "") : "";
+    var del = document.getElementById("todo-delete");
+    del.style.display = td ? "block" : "none";
+    del.textContent = "이 할 일 삭제";
+    backdrop.classList.add("open");
+    document.getElementById("todo-sheet").classList.add("open");
+  }
+  document.getElementById("add-todo").addEventListener("click", function () { openTodoEditor(null); });
+  document.getElementById("todo-cancel").addEventListener("click", closeEditor);
+  document.getElementById("todo-time-clear").addEventListener("click", function () {
+    document.getElementById("todo-time").value = "";
+  });
+  document.getElementById("todo-save").addEventListener("click", function () {
+    var name = document.getElementById("todo-name").value.trim();
+    if (!name) { toast("할 일 내용을 입력해 주세요"); return; }
+    var time = document.getElementById("todo-time").value;
+    var arr = state.todos[selectedDate] || (state.todos[selectedDate] = []);
+    if (editingTodoId) {
+      var td = arr.filter(function (x) { return x.id === editingTodoId; })[0];
+      if (td) {
+        if (time && !td.time) td.alarm = true;   // 시간을 새로 넣으면 알람 자동 켜기
+        if (!time) td.alarm = false;
+        td.name = name; td.time = time;
+      }
+    } else {
+      arr.push({
+        id: "t" + Math.random().toString(36).slice(2, 8),
+        name: name, time: time, done: false, doneTime: "",
+        alarm: !!time, from: ""
+      });
+    }
+    if (time) ensurePermission();
+    persist();
+    closeEditor();
+    renderTodos();
+    toast("저장했어요");
+  });
+  document.getElementById("todo-delete").addEventListener("click", function () {
+    if (!todoDeleteArmed) {
+      todoDeleteArmed = true;
+      this.textContent = "정말 삭제할까요? 한 번 더 누르면 삭제됩니다";
+      return;
+    }
+    var arr = state.todos[selectedDate] || [];
+    state.todos[selectedDate] = arr.filter(function (x) { return x.id !== editingTodoId; });
+    if (state.todos[selectedDate].length === 0) delete state.todos[selectedDate];
+    persist();
+    closeEditor();
+    renderTodos();
+    toast("삭제했어요");
+  });
+  function renderEmojiRow() {
+    var row = document.getElementById("emoji-row");
+    row.innerHTML = "";
+    EMOJIS.forEach(function (em) {
+      var b = document.createElement("button");
+      b.className = "emoji-opt" + (em === editEmoji ? " sel" : "");
+      b.textContent = em;
+      b.addEventListener("click", function () { editEmoji = em; renderEmojiRow(); });
+      row.appendChild(b);
+    });
+  }
+  function renderDayChips() {
+    var wrap = document.getElementById("edit-days");
+    wrap.innerHTML = "";
+    DOW.forEach(function (d, i) {
+      var b = document.createElement("button");
+      b.className = "day-chip" + (editDays.indexOf(i) !== -1 ? " sel" : "");
+      b.textContent = d;
+      b.addEventListener("click", function () {
+        var idx = editDays.indexOf(i);
+        if (idx === -1) editDays.push(i); else editDays.splice(idx, 1);
+        renderDayChips();
+      });
+      wrap.appendChild(b);
+    });
+  }
+  document.getElementById("add-routine").addEventListener("click", function () { openEditor(null); });
+  document.getElementById("edit-cancel").addEventListener("click", closeEditor);
+  backdrop.addEventListener("click", closeEditor);
+  document.getElementById("time-clear").addEventListener("click", function () {
+    document.getElementById("edit-start").value = "";
+    document.getElementById("edit-end").value = "";
+  });
+  document.getElementById("edit-save").addEventListener("click", function () {
+    var name = document.getElementById("edit-name").value.trim();
+    if (!name) { toast("루틴 이름을 입력해 주세요"); return; }
+    if (editDays.length === 0) { toast("실천 요일을 하나 이상 선택해 주세요"); return; }
+    var start = document.getElementById("edit-start").value;
+    var end = document.getElementById("edit-end").value;
+    if (end && !start) { toast("시작 시간을 먼저 입력해 주세요"); return; }
+    if (start && end && end <= start) { toast("종료 시간이 시작 시간보다 늦어야 해요"); return; }
+    if (editingId) {
+      var r = state.routines.filter(function (x) { return x.id === editingId; })[0];
+      r.name = name; r.icon = editEmoji; r.days = editDays.slice().sort();
+      r.start = start; r.end = end;
+    } else {
+      state.routines.push({
+        id: "r" + Math.random().toString(36).slice(2, 8),
+        name: name, icon: editEmoji, days: editDays.slice().sort(),
+        start: start, end: end
+      });
+    }
+    persist();
+    closeEditor();
+    renderAll();
+    toast("저장했어요");
+  });
+  document.getElementById("edit-delete").addEventListener("click", function () {
+    if (!deleteArmed) {
+      deleteArmed = true;
+      this.textContent = "정말 삭제할까요? 한 번 더 누르면 삭제됩니다";
+      return;
+    }
+    state.routines = state.routines.filter(function (x) { return x.id !== editingId; });
+    persist();
+    closeEditor();
+    renderAll();
+    toast("삭제했어요");
+  });
+
+  /* ---------- 백업 ---------- */
+  document.getElementById("export-btn").addEventListener("click", function () {
+    var blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "루틴백업_" + todayStr() + ".json";
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+    toast("백업 파일을 내려받았어요");
+  });
+  document.getElementById("import-btn").addEventListener("click", function () {
+    document.getElementById("import-file").click();
+  });
+  document.getElementById("import-file").addEventListener("change", function () {
+    var f = this.files[0];
+    if (!f) return;
+    var reader = new FileReader();
+    reader.onload = function () {
+      try {
+        var data = JSON.parse(reader.result);
+        if (!data || !Array.isArray(data.routines) || typeof data.checks !== "object") throw new Error("bad");
+        state = data;
+        if (!state.startDate) state.startDate = todayStr();
+        migrate(state);
+        persist();
+        renderAll();
+        toast("백업을 불러왔어요");
+      } catch (e) {
+        toast("백업 파일을 읽을 수 없어요");
+      }
+    };
+    reader.readAsText(f);
+    this.value = "";
+  });
+
+  /* ---------- 탭 & 공통 ---------- */
+  function switchTab(tab) {
+    document.querySelectorAll(".view").forEach(function (v) { v.classList.remove("active"); });
+    document.getElementById("view-" + tab).classList.add("active");
+    document.querySelectorAll("nav button").forEach(function (b) {
+      b.classList.toggle("active", b.getAttribute("data-tab") === tab);
+    });
+    if (tab === "today") renderToday();
+    if (tab === "calendar") renderCalendar();
+    if (tab === "manage") renderManage();
+    window.scrollTo(0, 0);
+  }
+  document.querySelectorAll("nav button").forEach(function (b) {
+    b.addEventListener("click", function () {
+      if (b.getAttribute("data-tab") === "today") selectedDate = todayStr();
+      switchTab(b.getAttribute("data-tab"));
+    });
+  });
+
+  var toastTimer = null;
+  function toast(msg) {
+    var t = document.getElementById("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove("show"); }, 2200);
+  }
+
+  function renderAll() {
+    renderToday();
+    renderCalendar();
+    renderManage();
+    renderSettings();
+  }
+
+  /* ---------- 알림 설정 & 알람 엔진 ---------- */
+  function renderSettings() {
+    document.getElementById("morning-switch").classList.toggle("on", !!state.settings.morningAlarm);
+    document.getElementById("morning-time").value = state.settings.morningTime;
+  }
+  document.getElementById("morning-switch").addEventListener("click", function () {
+    state.settings.morningAlarm = !state.settings.morningAlarm;
+    if (state.settings.morningAlarm) ensurePermission();
+    persist();
+    renderSettings();
+    toast(state.settings.morningAlarm ? "아침 이월 업무 알림 켬" : "아침 알림 껐어요");
+  });
+  document.getElementById("morning-time").addEventListener("change", function () {
+    if (this.value) { state.settings.morningTime = this.value; persist(); }
+  });
+
+  function ensurePermission() {
+    try {
+      if (window.Notification && Notification.permission === "default") Notification.requestPermission();
+    } catch (e) {}
+  }
+  var fired = {};   // 같은 알람이 하루에 두 번 울리지 않도록
+  function notify(key, title, body) {
+    if (fired[key]) return;
+    fired[key] = true;
+    var shown = false;
+    try {
+      if (window.Notification && Notification.permission === "granted") {
+        new Notification(title, { body: body });
+        shown = true;
+      }
+    } catch (e) {}
+    if (!shown) toast(title + (body ? " · " + body : ""));
+    try { if (navigator.vibrate) navigator.vibrate([200, 100, 200]); } catch (e) {}
+  }
+  var lastDay = todayStr();
+  function tick() {
+    var t = todayStr();
+    if (t !== lastDay) {           // 자정 넘김: 이월 처리 후 화면 갱신
+      lastDay = t;
+      selectedDate = t;
+      rollover();
+      renderAll();
+    }
+    var nm = nowHM();
+    routinesFor(t).forEach(function (r) {
+      if (r.alarm && r.start && r.start === nm && !checksFor(t).hasOwnProperty(r.id))
+        notify(t + "_r_" + r.id, r.icon + " " + r.name + " 시간이에요", r.start + (r.end ? "~" + r.end : ""));
+    });
+    (state.todos[t] || []).forEach(function (td) {
+      if (td.alarm && td.time && td.time === nm && !td.done)
+        notify(t + "_td_" + td.id, "📌 " + td.name, td.time + " 예정");
+    });
+    if (state.settings.morningAlarm && nm === state.settings.morningTime) {
+      var carried = (state.todos[t] || []).filter(function (x) { return x.from && !x.done; });
+      if (carried.length)
+        notify(t + "_morning", "어제 끝내지 못한 업무 " + carried.length + "건",
+          carried.map(function (x) { return x.name; }).join(", "));
+    }
+  }
+  setInterval(tick, 20000);
+
+  // 앱을 다시 열었을 때: 이월 처리 + 오늘 날짜 갱신
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden) {
+      rollover();
+      renderAll();
+    }
+  });
+
+  renderAll();
+
+  // 오프라인 지원 (https에서만 동작)
+  if ("serviceWorker" in navigator && location.protocol === "https:") {
+    navigator.serviceWorker.register("sw.js").catch(function () {});
+  }
+})();
+</script>
+</body>
+</html>
